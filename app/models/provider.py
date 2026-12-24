@@ -168,6 +168,9 @@ def _response_text(response):
 
     text = text.strip()
     if not text:
+        finish_reason = _get_field(choices[0], "finish_reason", None)
+        if finish_reason == "length":
+            raise ProviderError("Model exhausted its output-token budget before producing assistant text")
         raise ProviderError("Model returned an empty text response")
     if len(text) > 8000:
         raise ProviderError("Model response exceeds the 8000-character limit")
@@ -208,7 +211,15 @@ def generate_text(p, system_prompt, task):
     }
 
     if p.provider == "openrouter":
-        kwargs.update(model=p.model, api_key=p.api_key, api_base="https://openrouter.ai/api/v1")
+        # Nemotron 3.5 Lightning reasons by default. With small output budgets,
+        # reasoning can consume every completion token before final JSON appears.
+        # OpenRouter supports this switch for reasoning-capable models.
+        kwargs.update(
+            model=p.model,
+            api_key=p.api_key,
+            api_base="https://openrouter.ai/api/v1",
+            reasoning={"enabled": False},
+        )
     elif p.provider == "ollama":
         kwargs.update(model="ollama_chat/" + p.model, api_base=s.ollama_base_url)
     else:
