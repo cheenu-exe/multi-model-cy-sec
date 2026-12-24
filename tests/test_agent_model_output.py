@@ -28,6 +28,26 @@ def test_parse_json_after_short_preamble():
     assert _parse_model_output(raw, ReconOutput)["surface_notes"] == "Evidence only."
 
 
+def test_ignores_only_echoed_root_object_type_marker():
+    raw = json.dumps({
+        "type": "object",
+        "summary": "Reviewed.",
+        "surface_notes": "Evidence only.",
+    })
+    assert _parse_model_output(raw, ReconOutput)["surface_notes"] == "Evidence only."
+
+
+def test_still_rejects_other_unexpected_fields_with_type_marker():
+    raw = json.dumps({
+        "type": "object",
+        "summary": "Reviewed.",
+        "surface_notes": "Evidence only.",
+        "unexpected": "must remain rejected",
+    })
+    with pytest.raises(provider.ProviderError, match="unexpected"):
+        _parse_model_output(raw, ReconOutput)
+
+
 @pytest.mark.parametrize("raw", [
     "",
     "not JSON",
