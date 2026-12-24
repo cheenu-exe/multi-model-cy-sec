@@ -170,13 +170,20 @@ def _parse_model_output(raw: str, output_model: Type[Advice]) -> dict:
     if not isinstance(value, dict):
         raise provider.ProviderError("Model response must be a JSON object")
 
-    # Some reasoning models occasionally add a top-level "type" metadata
-    # field to an otherwise complete payload. This field is not part of any
-    # agent output contract, so discard it only when every required output
-    # field is already present. All other unexpected fields remain forbidden.
+    # Some models echo JSON Schema keywords beside an otherwise complete
+    # response. Strip only known schema-metadata keys, and only when every
+    # field required by this agent's output contract is already present.
+    # Arbitrary unexpected keys remain subject to extra="forbid".
     expected_fields = set(output_model.model_fields)
-    if "type" in value and expected_fields.issubset(value):
-        value = {key: item for key, item in value.items() if key != "type"}
+    schema_metadata = {
+        "$schema", "$defs", "definitions", "title", "description",
+        "type", "properties", "required", "additionalProperties",
+    }
+    if expected_fields.issubset(value):
+        value = {
+            key: item for key, item in value.items()
+            if key not in schema_metadata
+        }
 
     try:
         return output_model.model_validate(value).model_dump()
