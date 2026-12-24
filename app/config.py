@@ -54,6 +54,10 @@ class Settings:
         self.model_provider = s("MODEL_PROVIDER", "demo").lower()
         self.model_api_key = s("MODEL_API_KEY")
         self.openrouter_key = s("OPENROUTER_API_KEY")
+        self.openrouter_fallback_models = [
+            item.strip() for item in s("OPENROUTER_FALLBACK_MODELS", "openrouter/free").split(",")
+            if item.strip()
+        ]
         self.model_api_base = s("MODEL_API_BASE")
         self.ollama_base_url = s("OLLAMA_BASE_URL").rstrip("/")
         self.ollama_model = s("OLLAMA_MODEL")
