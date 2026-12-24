@@ -232,7 +232,9 @@ def generate_text(p, system_prompt, task):
     else:
         kwargs.update(model=p.model, api_key=p.api_key, api_base=s.model_api_base)
 
-    attempts = get_settings().retries + 1
+    # OpenRouter performs provider and model failover inside one request.
+    # Retrying the same exhausted fallback chain only burns more free quota.
+    attempts = 1 if p.provider == "openrouter" else get_settings().retries + 1
     for attempt in range(attempts):
         try:
             if p.provider == "openrouter" and s.openrouter_fallback_models:
