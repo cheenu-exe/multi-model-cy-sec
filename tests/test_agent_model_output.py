@@ -68,6 +68,7 @@ def test_generate_text_uses_plain_chat_completion(configure, monkeypatch):
     assert calls[0]["api_base"] == "https://openrouter.ai/api/v1"
     assert calls[0]["api_key"] == "test-key-not-real"
     assert calls[0]["num_retries"] == 0
+    assert calls[0]["reasoning"] == {"enabled": False}
     assert calls[0]["messages"][0]["role"] == "system"
 
 
