@@ -289,7 +289,7 @@ def run_agent(spec: AgentSpec, data: ReviewData, job_id: str | None = None) -> S
     return Stage(
         agent=spec.name,
         provider=p.provider,
-        model=p.model,
+        model=provider.last_used_model(p) or p.model,
         demo=get_settings().demo,
         output=output,
         evidence_ids=[e["id"] for e in context_payload["evidence"]],
