@@ -1,0 +1,33 @@
+[Unit]
+Description=Personal AI Red Team Server (API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=redteam
+Group=redteam
+WorkingDirectory=/opt/redteam-ai-server
+EnvironmentFile=/etc/redteam-ai-server/env
+Environment=PARS_ENV_FILE=/etc/redteam-ai-server/env PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/redteam-ai-server/.venv/bin/python -m app.cli serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+MemoryHigh=1500M
+MemoryMax=2G
+TasksMax=200
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+ReadWritePaths=/var/lib/redteam-ai-server /var/log/redteam-ai-server
+
+[Install]
+WantedBy=multi-user.target

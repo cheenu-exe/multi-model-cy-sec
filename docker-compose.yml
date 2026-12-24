@@ -1,0 +1,87 @@
+name: pars
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pars-backend:local
+    env_file: .env
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      DATA_DIR: /srv/pars/data
+      LOG_DIR: /srv/pars/logs
+    ports:
+      - "127.0.0.1:8000:8000"  # local-only access for Lenovo testing; not exposed to the LAN
+    volumes:
+      - pars_data:/srv/pars/data
+      - pars_logs:/srv/pars/logs
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1600m
+    cpus: 1.50
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  tunnel-volume-init:
+    image: busybox:1.36
+    command: ["sh", "-c", "chown -R 65532:65532 /tunnel && chmod 775 /tunnel"]
+    volumes:
+      - pars_tunnel:/tunnel
+    restart: "no"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --loglevel info --logfile /tunnel/cloudflared.log --url http://api:8000
+    user: "65532:65532"
+    depends_on:
+      api:
+        condition: service_healthy
+      tunnel-volume-init:
+        condition: service_completed_successfully
+    volumes:
+      - pars_tunnel:/tunnel
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+
+  registrar:
+    image: python:3.13-alpine
+    command: ["python", "/opt/registrar.py"]
+    environment:
+      REGISTER_URL: ${PARS_GATEWAY_REGISTER_URL:-}
+      REGISTER_SECRET: ${PARS_GATEWAY_REGISTER_SECRET:-}
+      TUNNEL_LOG: /tunnel/cloudflared.log
+      REFRESH_SECONDS: "600"
+    volumes:
+      - pars_tunnel:/tunnel:ro
+      - ./gateway/registrar.py:/opt/registrar.py:ro
+    depends_on:
+      - cloudflared
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 48m
+    cpus: 0.10
+    restart: unless-stopped
+
+volumes:
+  pars_data:
+  pars_logs:
+  pars_tunnel:

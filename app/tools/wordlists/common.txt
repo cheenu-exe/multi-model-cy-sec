@@ -1,0 +1,11 @@
+robots.txt
+sitemap.xml
+admin
+login
+api
+docs
+health
+backup
+.git
+.env
+server-status

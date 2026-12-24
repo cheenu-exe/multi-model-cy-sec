@@ -1,0 +1,14 @@
+[project]
+name = "pars-personal-ai-red-team-server"
+version = "3.0.0"
+description = "Self-hosted, evidence-backed cybersecurity assessment backend"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

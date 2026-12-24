@@ -1,0 +1,19 @@
+[Unit]
+Description=Cloudflare named tunnel for the Red Team Server
+After=network-online.target redteam-ai-server.service
+Wants=network-online.target
+
+[Service]
+User=redteam-tunnel
+Group=redteam-tunnel
+ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20241 --config /etc/cloudflared-redteam/config.yml tunnel run
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

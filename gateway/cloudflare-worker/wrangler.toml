@@ -1,0 +1,11 @@
+name = "pars-free-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "PARS_GATEWAYS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+PARS_FRONTEND_ORIGIN = "https://REPLACE_WITH_YOUR_VERCEL_HOST"
