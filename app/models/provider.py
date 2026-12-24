@@ -17,6 +17,7 @@ from app.database.models import now
 
 lock = threading.Lock()
 last = {}
+last_models = {}
 
 
 class ProviderError(RuntimeError):
@@ -60,6 +61,12 @@ def config_problem(p):
             )
         if not re.fullmatch(r"openrouter/[\w.-]+/[\w.:-]+", p.model):
             return "Use openrouter/owner/model for this role"
+        for model in s.openrouter_fallback_models:
+            normalized = model.removeprefix("openrouter/")
+            if model != "openrouter/free" and not normalized.endswith(":free"):
+                return "OpenRouter fallback models must be openrouter/free or use the :free variant"
+            if not re.fullmatch(r"[\w.-]+/[\w.:-]+", normalized) and normalized != "free":
+                return "Invalid OPENROUTER_FALLBACK_MODELS entry"
         return None
 
     if p.provider == "ollama":
@@ -228,7 +235,23 @@ def generate_text(p, system_prompt, task):
     attempts = get_settings().retries + 1
     for attempt in range(attempts):
         try:
+            if p.provider == "openrouter" and s.openrouter_fallback_models:
+                # OpenRouter's model-level fallback is a Chat Completions
+                # extension. LiteLLM forwards OpenRouter fields via extra_body.
+                fallback_models = [
+                    model.removeprefix("openrouter/")
+                    for model in s.openrouter_fallback_models
+                    if model.removeprefix("openrouter/") != p.model.removeprefix("openrouter/")
+                ]
+                if fallback_models:
+                    kwargs["extra_body"] = {"models": fallback_models}
+
             response = litellm.completion(**kwargs)
+            served_model = _get_field(response, "model", None)
+            if isinstance(served_model, str) and served_model.strip():
+                last_models[p] = served_model.strip()
+            else:
+                last_models[p] = p.model
             return _response_text(response)
         except ProviderError:
             raise
@@ -257,6 +280,8 @@ def status(name="report"):
         "agent": p.agent,
         "provider": p.provider,
         "model": p.model,
+        "last_used_model": last_models.get(p),
+        "fallback_models": list(get_settings().openrouter_fallback_models) if p.provider == "openrouter" else [],
         "healthy": False if problem else ok,
         "detail": problem or detail,
         "checked_at": at,
@@ -267,3 +292,8 @@ def status(name="report"):
 def remember(p, ok, detail):
     """Store sanitized model health information."""
     last[p] = (ok, str(detail)[:250], now())
+
+    
+def last_used_model(p):
+    """Return the provider-reported model that served the latest successful request."""
+    return last_models.get(p)
