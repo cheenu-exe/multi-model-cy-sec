@@ -77,7 +77,10 @@ def test_generate_text_uses_plain_chat_completion(configure, monkeypatch):
 
     def completion(**kwargs):
         calls.append(kwargs)
-        return {"choices": [{"message": {"content": '{"summary":"ok","surface_notes":"bounded output"}'}}]}
+        return {
+            "model": "nvidia/nemotron-3.5-lightning",
+            "choices": [{"message": {"content": '{"summary":"ok","surface_notes":"bounded output"}'}}],
+        }
 
     fake_litellm = SimpleNamespace(
         completion=completion,
@@ -95,7 +98,9 @@ def test_generate_text_uses_plain_chat_completion(configure, monkeypatch):
     assert calls[0]["api_key"] == "test-key-not-real"
     assert calls[0]["num_retries"] == 0
     assert calls[0]["reasoning"] == {"enabled": False}
+    assert calls[0]["extra_body"] == {"models": ["openrouter/free"]}
     assert calls[0]["messages"][0]["role"] == "system"
+    assert provider.last_used_model(profile) == "nvidia/nemotron-3.5-lightning"
 
 
 def test_generate_text_rejects_empty_content(configure, monkeypatch):
