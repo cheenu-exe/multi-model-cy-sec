@@ -170,11 +170,12 @@ def _parse_model_output(raw: str, output_model: Type[Advice]) -> dict:
     if not isinstance(value, dict):
         raise provider.ProviderError("Model response must be a JSON object")
 
-    # Some reasoning models occasionally echo the root JSON-Schema type
-    # alongside the requested payload. Remove only that exact schema marker;
-    # all other unexpected fields remain forbidden by the Pydantic model.
+    # Some reasoning models occasionally add a top-level "type" metadata
+    # field to an otherwise complete payload. This field is not part of any
+    # agent output contract, so discard it only when every required output
+    # field is already present. All other unexpected fields remain forbidden.
     expected_fields = set(output_model.model_fields)
-    if value.get("type") == "object" and expected_fields.issubset(value):
+    if "type" in value and expected_fields.issubset(value):
         value = {key: item for key, item in value.items() if key != "type"}
 
     try:
