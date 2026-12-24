@@ -183,7 +183,7 @@ def generate_text(p, system_prompt, task):
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": task},
     ]
-    if len(json.dumps(messages, ensure_ascii=False).encode("utf-8")) > p.context_bytes:
+    if len(json.dumps(messages, ensure_ascii=False).encode("utf-8")) > p.context_bytes + 8192:
         raise ProviderError("Agent context limit exceeded")
 
     try:
