@@ -28,13 +28,19 @@ def test_parse_json_after_short_preamble():
     assert _parse_model_output(raw, ReconOutput)["surface_notes"] == "Evidence only."
 
 
-def test_ignores_only_echoed_root_object_type_marker():
-    raw = json.dumps({
-        "type": "object",
+@pytest.mark.parametrize("metadata", [
+    {"type": "object"},
+    {"additionalProperties": False},
+    {"title": "ReconAdvice"},
+    {"properties": {"summary": {"type": "string"}}},
+])
+def test_strips_echoed_schema_metadata_from_complete_output(metadata):
+    value = {
         "summary": "Reviewed.",
         "surface_notes": "Evidence only.",
-    })
-    assert _parse_model_output(raw, ReconOutput)["surface_notes"] == "Evidence only."
+        **metadata,
+    }
+    assert _parse_model_output(json.dumps(value), ReconOutput)["surface_notes"] == "Evidence only."
 
 
 def test_still_rejects_other_unexpected_fields_with_type_marker():
