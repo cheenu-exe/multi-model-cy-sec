@@ -238,10 +238,16 @@ def generate_text(p, system_prompt, task):
             if p.provider == "openrouter" and s.openrouter_fallback_models:
                 # OpenRouter's model-level fallback is a Chat Completions
                 # extension. LiteLLM forwards OpenRouter fields via extra_body.
+                def model_id(model):
+                    # "openrouter/free" is a real OpenRouter router ID;
+                    # other "openrouter/" prefixes are LiteLLM provider prefixes.
+                    return model if model == "openrouter/free" else model.removeprefix("openrouter/")
+
+                primary_id = model_id(p.model)
                 fallback_models = [
-                    model.removeprefix("openrouter/")
+                    model_id(model)
                     for model in s.openrouter_fallback_models
-                    if model.removeprefix("openrouter/") != p.model.removeprefix("openrouter/")
+                    if model_id(model) != primary_id
                 ]
                 if fallback_models:
                     kwargs["extra_body"] = {"models": fallback_models}
